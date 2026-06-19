@@ -1,0 +1,13 @@
+{
+  "name": "dawn-custom-product-card",
+  "version": "1.0.0",
+  "description": "Custom product card component for Shopify Dawn theme",
+  "scripts": {
+    "build:css": "tailwindcss -i ./src/custom-product-card.css -o ./assets/custom-product-card.css --minify",
+    "watch:css": "tailwindcss -i ./src/custom-product-card.css -o ./assets/custom-product-card.css --watch",
+    "dev": "npm run watch:css"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.0"
+  }
+}

@@ -1,0 +1,66 @@
+<div class="custom-collection-section page-width">
+  {%- if section.settings.title != blank -%}
+    <h2 class="custom-collection__heading text-xl font-semibold text-gray-900 mb-6">
+      {{ section.settings.title | escape }}
+    </h2>
+  {%- endif -%}
+
+  <div class="custom-collection__grid flex flex-wrap gap-6">
+    {%- assign collection = collections[section.settings.collection] -%}
+    {%- if collection != blank -%}
+      {%- for product in collection.products limit: section.settings.products_to_show -%}
+        {% render 'custom-product-card', product: product %}
+      {%- endfor -%}
+    {%- else -%}
+      {%- comment -%}
+        Fallback: render placeholder cards when no collection is configured
+        so the section is still visible in the theme editor.
+      {%- endcomment -%}
+      {%- for i in (1..4) -%}
+        <div class="w-80 rounded-lg overflow-hidden bg-white">
+          <div class="bg-gray-100" style="aspect-ratio: 3 / 4;"></div>
+          <div class="pt-3 px-0">
+            <div class="h-2 w-16 bg-gray-200 rounded mb-2"></div>
+            <div class="h-3 w-40 bg-gray-300 rounded mb-2"></div>
+            <div class="h-3 w-12 bg-gray-200 rounded"></div>
+          </div>
+        </div>
+      {%- endfor -%}
+    {%- endif -%}
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "Custom collection",
+  "tag": "section",
+  "class": "section",
+  "settings": [
+    {
+      "type": "text",
+      "id": "title",
+      "label": "t:labels.heading",
+      "default": "Featured Products"
+    },
+    {
+      "type": "collection",
+      "id": "collection",
+      "label": "t:labels.collection"
+    },
+    {
+      "type": "range",
+      "id": "products_to_show",
+      "label": "t:labels.products_to_show",
+      "min": 2,
+      "max": 12,
+      "step": 1,
+      "default": 4
+    }
+  ],
+  "presets": [
+    {
+      "name": "Custom collection"
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,152 @@
+{% doc %}
+  Renders a custom product card with variant swatches, hover image swap,
+  sale badge, and reactive pricing.
+
+  All variant data is embedded in data-* attributes on swatch buttons so
+  no extra API calls are needed at interaction time.
+
+  Metafields required on each variant:
+    - custom.swatch_hex  (single_line_text) — e.g. "#4A90D9"
+    - custom.secondary_image (file_reference) — hover image
+
+  @param {product} product - The product object to render
+
+  @example
+  {% render 'custom-product-card', product: product %}
+{% enddoc %}
+
+{%- liquid
+  assign first_variant = product.selected_or_first_available_variant
+  assign on_sale = false
+  if first_variant.compare_at_price > first_variant.price
+    assign on_sale = true
+  endif
+-%}
+
+<article
+  class="custom-product-card group relative w-80 flex-shrink-0 rounded-lg overflow-hidden bg-white"
+  data-product-id="{{ product.id }}"
+  aria-label="{{ product.title | escape }}"
+>
+  {%- comment -%} ── IMAGE BLOCK ── {%- endcomment -%}
+  <div
+    class="custom-product-card__image-wrapper relative overflow-hidden"
+    style="aspect-ratio: 3 / 4;"
+  >
+    {%- comment -%} Primary image {%- endcomment -%}
+    <img
+      class="custom-product-card__img-primary absolute inset-0 w-full h-full object-cover transition-opacity duration-300 opacity-100"
+      src="{{ first_variant.featured_image | default: product.featured_image | image_url: width: 640 }}"
+      alt="{{ first_variant.featured_image.alt | default: product.title | escape }}"
+      width="640"
+      height="853"
+      loading="lazy"
+      data-primary-img
+    >
+
+    {%- comment -%} Secondary (hover) image — hidden by default via opacity {%- endcomment -%}
+    {%- assign secondary_meta = first_variant.metafields.custom.secondary_image -%}
+    <img
+      class="custom-product-card__img-secondary absolute inset-0 w-full h-full object-cover transition-opacity duration-300 opacity-0"
+      src="{{ secondary_meta.value | image_url: width: 640 | default: first_variant.featured_image | default: product.featured_image | image_url: width: 640 }}"
+      alt="{{ product.title | escape }} — alternate view"
+      width="640"
+      height="853"
+      loading="lazy"
+      data-secondary-img
+    >
+
+    {%- comment -%} Sale badge {%- endcomment -%}
+    <span
+      class="custom-product-card__badge absolute top-2 left-2 px-[10px] py-[2px] text-[11px] font-medium rounded-full border border-red-500 text-red-500 bg-white leading-none{% unless on_sale %} hidden{% endunless %}"
+      data-sale-badge
+      aria-label="{{ 'products.product.on_sale' | t }}"
+    >
+      {{ 'products.product.on_sale' | t }}
+    </span>
+  </div>
+
+  {%- comment -%} ── INFO BLOCK ── {%- endcomment -%}
+  <div class="custom-product-card__info pt-3 pb-1 px-0">
+
+    {%- comment -%} Brand / vendor {%- endcomment -%}
+    <p class="text-[11px] uppercase tracking-[0.12em] text-gray-400 mb-1 leading-none">
+      {{ product.vendor | escape }}
+    </p>
+
+    {%- comment -%} Product title {%- endcomment -%}
+    <h3 class="text-sm font-medium text-gray-900 mb-2 leading-snug">
+      <a href="{{ product.url }}" class="hover:underline">
+        {{ product.title | escape }}
+      </a>
+    </h3>
+
+    {%- comment -%} Pricing block {%- endcomment -%}
+    <div class="custom-product-card__pricing flex items-center gap-2 mb-3" data-pricing-block>
+      {%- if on_sale -%}
+        <s class="text-sm text-gray-400" data-compare-price>
+          {{ first_variant.compare_at_price | money }}
+        </s>
+        <span class="text-sm font-medium text-red-600" data-current-price>
+          {{ first_variant.price | money }}
+        </span>
+      {%- else -%}
+        <span class="text-sm text-gray-900" data-current-price>
+          {{ first_variant.price | money }}
+        </span>
+      {%- endif -%}
+    </div>
+
+    {%- comment -%} ── VARIANT SWATCHES ── {%- endcomment -%}
+    {%- if product.variants.size > 1 -%}
+      <div class="custom-product-card__swatches flex flex-wrap gap-[6px]" role="list" aria-label="{{ 'products.product.color' | t }}">
+        {%- for variant in product.variants -%}
+          {%- liquid
+            assign swatch_hex = variant.metafields.custom.swatch_hex.value | default: '#cccccc'
+            assign variant_secondary = variant.metafields.custom.secondary_image.value
+            assign variant_on_sale = false
+            if variant.compare_at_price > variant.price
+              assign variant_on_sale = true
+            endif
+            assign is_active = false
+            if variant.id == first_variant.id
+              assign is_active = true
+            endif
+          -%}
+          <button
+            type="button"
+            role="listitem"
+            class="custom-product-card__swatch w-5 h-5 rounded-full border border-gray-200 cursor-pointer transition-all duration-150 focus:outline-none{% if is_active %} outline outline-2 outline-offset-2 outline-gray-900{% endif %}"
+            style="background-color: {{ swatch_hex }};"
+            aria-label="{{ variant.title | escape }}"
+            aria-pressed="{{ is_active }}"
+            data-swatch
+            data-variant-id="{{ variant.id }}"
+            data-primary-img="{{ variant.featured_image | default: product.featured_image | image_url: width: 640 }}"
+            data-primary-img-alt="{{ variant.featured_image.alt | default: variant.title | escape }}"
+            data-secondary-img="{{ variant_secondary | image_url: width: 640 | default: variant.featured_image | default: product.featured_image | image_url: width: 640 }}"
+            data-secondary-img-alt="{{ variant.title | escape }} — alternate view"
+            data-price="{{ variant.price }}"
+            data-compare-price="{{ variant.compare_at_price | default: 0 }}"
+            data-on-sale="{{ variant_on_sale }}"
+            data-money-price="{{ variant.price | money }}"
+            data-money-compare-price="{{ variant.compare_at_price | money }}"
+          ></button>
+        {%- endfor -%}
+      </div>
+    {%- endif -%}
+
+  </div>
+</article>
+
+{% stylesheet %}
+  .custom-product-card__image-wrapper:hover .custom-product-card__img-primary {
+    opacity: 0;
+  }
+  .custom-product-card__image-wrapper:hover .custom-product-card__img-secondary {
+    opacity: 1;
+  }
+{% endstylesheet %}
+
+<script src="{{ 'custom-product-card.js' | asset_url }}" defer></script>
+<link rel="stylesheet" href="{{ 'custom-product-card.css' | asset_url }}">
