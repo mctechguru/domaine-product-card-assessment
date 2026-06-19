@@ -1,3 +1,6 @@
+{{ 'custom-product-card.css' | asset_url | stylesheet_tag }}
+<script src="{{ 'custom-product-card.js' | asset_url }}" defer></script>
+
 <div class="custom-collection-section page-width">
   {%- if section.settings.title != blank -%}
     <h2 class="custom-collection__heading text-xl font-semibold text-gray-900 mb-6">
